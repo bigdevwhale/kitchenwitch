@@ -37,6 +37,8 @@ object C {
     val paperInk = Color(0xFF2F3A24)
     val paperMute = Color(0xFF6B604A)
     val seal = Color(0xFF7A2E22)
+    val ember = Color(0xFFE59A80)    // off limits
+    val emberD = Color(0xFF8E4434)
     val sepia = Color(0xFF7A5A2C)
     val nav = Color(0xFF0A140F)
     val wood = Color(0xFF2A1C10)

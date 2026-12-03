@@ -1,0 +1,1 @@
+Asset: Android adaptive launcher icon foreground, square canvas 1024x1024, GENUINELY TRANSPARENT background. A round black iron cauldron on short legs with bubbling green brew, soft pale steam curling up, and a golden crescent moon above the steam. The whole motif must fit inside the central 58% of the canvas (adaptive-icon safe zone), bold and readable at small sizes.

@@ -18,6 +18,7 @@ You are already a witch, and your witchcraft is cooking. There are no teachers a
 - **The kitchen window.** A pine forest under the real moon and your town's weather: fog, fireflies at night, rain and snow. A cauldron steams on the sill.
 - **The moon's rhythm.** New moon: set a new dish. Waxing: try what isn't on the shelf yet. Full moon: call guests – they sign the book. Waning: use up the leftovers.
 - **The bones.** Can't decide? They pick a dish that isn't in your book yet, in season first, or only from what's waiting in the pantry. Three throws a day.
+- **Off limits.** Allergies or a diet: mark nuts, dairy, gluten, eggs, fish, meat, pork, alcohol, sugar, sesame, soy or any product of your own. The bones never offer those dishes, and recipes mark the ingredients with ⊘.
 - **Cooking mode.** An intention, then the steps one at a time. A time in a step becomes a candle that burns down and rings. The screen stays on.
 - **The book of shadows.** Spells, scrolls (recipes waiting to be cooked) and misfires. A misfire made good earns a mark.
 - **Writing recipes down.** From the library, from a link (most recipe sites publish schema.org markup), from a photo of a page that stays in the scroll, in your own words, or from memory after cooking. You can also share a page from the browser.
@@ -45,7 +46,7 @@ cd kitchenwitch
 ./gradlew assembleDebug -Pdemo        # app.kitchenwitch.demo: half a year of cooking
 ```
 
-Kotlin, Jetpack Compose, Room, DataStore. The window, sigils, jars and moon are drawn in code. The recipe library is `app/src/main/assets/library.tsv`.
+Kotlin, Jetpack Compose, Room, DataStore. The pictures (the window and the forest, jars, plates, candles, the cauldron, icons and marks) are painted with Codex image generation from the prompts in `tools/art` and laid out by `tools/art/prepare.py`; the moon, the weather, flames, steam, sigils and the colours in the jars are drawn in code on top of them. The recipe library is `app/src/main/assets/library.tsv`.
 
 ## License
 

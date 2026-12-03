@@ -60,6 +60,8 @@ import app.kitchenwitch.container
 import app.kitchenwitch.data.Dish
 import app.kitchenwitch.domain.Intents
 import app.kitchenwitch.domain.Jars
+import app.kitchenwitch.domain.Taboo
+import app.kitchenwitch.ui.sheets.TabooLine
 import app.kitchenwitch.domain.Moon
 import app.kitchenwitch.domain.Reading
 import app.kitchenwitch.domain.minutes
@@ -127,8 +129,10 @@ fun CookScreen(dish: Dish, d: Data, nav: Nav) {
                 Eyebrow(tr("Что понадобится", "You will need"))
                 Chips { dish.ingredients.forEach { ing ->
                     val j = Jars.of(ing); val isNew = j != null && j.id !in d.s.jars; val isLeft = left.any { c.stemMatch(ing, it) }
-                    Chip((if (isNew) "✦ " else "") + ing, when { isNew -> ChipKind.NEW; isLeft -> ChipKind.LEFT; else -> ChipKind.PLAIN })
+                    val bad = Taboo.of(ing, d.s.taboo).isNotEmpty()
+                    Chip((if (bad) "⊘ " else if (isNew) "✦ " else "") + ing, when { bad -> ChipKind.TABOO; isNew -> ChipKind.NEW; isLeft -> ChipKind.LEFT; else -> ChipKind.PLAIN })
                 } }
+                TabooLine(dish, d)
                 if (dish.page.isNotEmpty()) { Gap(16.dp); Eyebrow(tr("Страница", "The page")); Gap(8.dp)
                     PlateImage(dish.page, dish.title, emptyList(), Modifier.fillMaxWidth().aspectRatio(.75f).clip(RoundedCornerShape(12.dp)), 1400) }
             }

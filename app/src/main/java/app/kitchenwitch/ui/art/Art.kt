@@ -91,37 +91,33 @@ fun Sigil(reagents: List<String>, size: Dp, modifier: Modifier = Modifier, color
     }
 }
 
-/** A jar on the shelf: glass, its contents, a cork and a paper label with the initial. Empty jars are a dashed outline. */
+/**
+ * A jar on the shelf: the painted glass jar (art_jar) with its spice's colour inside and a paper label.
+ * An empty place is the same jar, faint. Fitted to the height of the drawing area, centred.
+ */
 fun DrawScope.jar(j: Jar?, initial: Char?, empty: Boolean) {
-    val k = size.width / 60f
-    fun r(x: Float, y: Float, w: Float, h: Float) = Rect(x * k, y * k, (x + w) * k, (y + h) * k)
-    if (empty || j == null) {
-        val dash = Stroke(1.3f * k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * k, 3 * k)))
-        drawRoundRect(C.dim, r(9f, 20f, 42f, 52f).topLeft, r(9f, 20f, 42f, 52f).size, CornerRadius(10 * k), style = dash)
-        drawRoundRect(C.dim, r(17f, 10f, 26f, 9f).topLeft, r(17f, 10f, 26f, 9f).size, CornerRadius(2 * k), style = dash)
-        return
-    }
-    val body = r(9f, 20f, 42f, 52f)
-    val glass = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(body, CornerRadius(10 * k))) }
-    clipPath(glass) {
-        val top = 30 + (abs(hash(j.id)) % 10)
-        drawRect(Color(0xFF000000 or j.color), Offset(9 * k, top * k), Size(42 * k, 50 * k), alpha = .92f)
-    }
-    drawPath(glass, Color.White.copy(alpha = .06f))
-    drawPath(glass, Color.White.copy(alpha = .33f), style = Stroke(1.1f * k))
-    drawRoundRect(Color.White.copy(alpha = .2f), Offset(13 * k, 26 * k), Size(4 * k, 34 * k), CornerRadius(2 * k))
-    drawRoundRect(Color.White.copy(alpha = .08f), r(17f, 12f, 26f, 9f).topLeft, r(17f, 12f, 26f, 9f).size, CornerRadius(2 * k))
-    drawRoundRect(Color(0xFF8A6440), Offset(18 * k, 3 * k), Size(24 * k, 10 * k), CornerRadius(2 * k))
-    drawRoundRect(C.paper, Offset(16 * k, 40 * k), Size(28 * k, 18 * k), CornerRadius(2 * k))
+    val img = Images.jar
+    val h = size.height; val w = h * img.width / img.height
+    val x0 = (size.width - w) / 2
+    fun at(fx: Float, fy: Float) = Offset(x0 + fx * w, fy * h)
+    if (empty || j == null) { picture(img, at(0f, 0f), Size(w, h), alpha = .22f); return }
+    val top = JAR_FILL + (abs(hash(j.id)) % 10) / 100f
+    val body = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(at(JAR_BODY.left, top), at(JAR_BODY.right, JAR_BODY.bottom)), CornerRadius(w * .14f))) }
+    drawPath(body, Color(0xFF000000 or j.color), alpha = .92f)
+    picture(img, at(0f, 0f), Size(w, h))
+    drawRoundRect(C.paper, at(.24f, JAR_LABEL), Size(w * .52f, h * .17f), CornerRadius(w * .04f))
 }
+
+/** Where the glass holds things in art_jar, as fractions of the picture: the body, the fill line, the label's top. */
+private val JAR_BODY = Rect(.05f, .36f, .95f, .95f)
+private const val JAR_FILL = .46f
+private const val JAR_LABEL = .58f
 
 /** A drawn plate for casts without a photo: the dish's colours on a plate on a dark table. */
 fun DrawScope.plate(title: String, colors: List<Color>) {
     val r = Rand(hash(title)); val w = size.width; val c = center
-    drawRect(Color(0xFF1C2A20))
-    drawCircle(Color.Black.copy(alpha = .35f), w * .42f, c + Offset(w * .02f, w * .04f))
-    drawCircle(Color(0xFFF1EBE0), w * .41f, c); drawCircle(Color(0xFFE2DACB), w * .33f, c)
-    clipPath(Path().apply { addOval(Rect(c, w * .31f)) }) {
+    picture(Images.plate)
+    clipPath(Path().apply { addOval(Rect(c, w * .3f)) }) {
         for (i in 0 until 9) {
             val a = r.next() * 6.28f; val d = r.next() * .2f * w
             val p = Offset(c.x + cos(a) * d, c.y + sin(a) * d)
@@ -129,7 +125,6 @@ fun DrawScope.plate(title: String, colors: List<Color>) {
         }
         for (i in 0 until 4) drawOval(Color(0xFF6F9A4E), Offset(w * (.34f + r.next() * .3f), w * (.34f + r.next() * .3f)), Size(w * .06f, w * .03f))
     }
-    drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .4f)), c, w * .75f), blendMode = BlendMode.SrcOver)
 }
 
 /** Warm colours for a dish's drawn plate, from its jars when it has any. */
@@ -150,17 +145,5 @@ fun DrawScope.die(n: Int) {
     p.getValue(n.coerceIn(1, 6)).forEach { (x, y) -> drawCircle(Color(0xFF3A2A30), 5 * k, Offset(x * 15 * k, y * 15 * k)) }
 }
 
-/** A witch's mark: a double ring with one of four signs. */
-fun DrawScope.markGlyph(id: String, color: Color) {
-    val k = size.width / 42f
-    drawCircle(color, 19 * k, center, style = Stroke(1.2f * k))
-    drawCircle(color, 16 * k, center, style = Stroke(.6f * k, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1 * k, 2.5f * k))))
-    val s = Stroke(1.7f * k, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    fun P(vararg xy: Float) = Path().apply { moveTo(xy[0] * k, xy[1] * k); var i = 2; while (i < xy.size) { lineTo(xy[i] * k, xy[i + 1] * k); i += 2 } }
-    when (abs(hash(id)) % 4) {
-        0 -> drawPath(P(21f, 10f, 24f, 18f, 32f, 18f, 26f, 23f, 28f, 31f, 21f, 26f, 14f, 31f, 16f, 23f, 10f, 18f, 18f, 18f, 21f, 10f), color, style = s)
-        1 -> { moon(center, 11 * k, .2, color, Color.Transparent, false) }
-        2 -> { drawPath(P(12f, 28f, 21f, 10f, 30f, 28f), color, style = s); drawLine(color, Offset(15 * k, 22 * k), Offset(27 * k, 22 * k), 1.7f * k) }
-        else -> { drawLine(color, Offset(21 * k, 10 * k), Offset(21 * k, 32 * k), 1.6f * k); drawLine(color, Offset(12 * k, 16 * k), Offset(30 * k, 26 * k), 1.6f * k); drawLine(color, Offset(30 * k, 16 * k), Offset(12 * k, 26 * k), 1.6f * k) }
-    }
-}
+/** A witch's mark: its engraved emblem (res mark_*), in [color]. */
+fun DrawScope.markGlyph(id: String, color: Color) { Images.mark(id)?.let { picture(it, tint = color) } }

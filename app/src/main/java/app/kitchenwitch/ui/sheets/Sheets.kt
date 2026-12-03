@@ -40,6 +40,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -61,6 +64,7 @@ import app.kitchenwitch.domain.Lang
 import app.kitchenwitch.domain.Marks
 import app.kitchenwitch.domain.Moon
 import app.kitchenwitch.domain.Reading
+import app.kitchenwitch.domain.Taboo
 import app.kitchenwitch.domain.Wheel
 import app.kitchenwitch.domain.count
 import app.kitchenwitch.domain.fmtDay
@@ -119,7 +123,8 @@ fun Sheets(d: Data, nav: Nav) {
                 is Sheet.JarInfo -> JarSheet(s.id, d, nav)
                 Sheet.Marks -> MarksSheet(d)
                 Sheet.Pantry -> PantrySheet(d)
-                Sheet.Settings -> SettingsSheet(d)
+                Sheet.Taboo -> TabooSheet(d)
+                Sheet.Settings -> SettingsSheet(d, nav)
             }
         }
     }
@@ -142,11 +147,21 @@ fun DishCard(dish: Dish, d: Data, ink: Boolean = false) {
         }
         Chips { dish.ingredients.forEach { ing ->
             val j = Jars.of(ing); val isNew = j != null && j.id !in d.s.jars; val isLeft = left.any { c.stemMatch(ing, it) }
-            Chip((if (isNew) "✦ " else "") + ing, when { isNew -> ChipKind.NEW; isLeft -> ChipKind.LEFT; else -> ChipKind.PLAIN })
+            val bad = Taboo.of(ing, d.s.taboo).isNotEmpty()
+            Chip((if (bad) "⊘ " else if (isNew) "✦ " else "") + ing, when { bad -> ChipKind.TABOO; isNew -> ChipKind.NEW; isLeft -> ChipKind.LEFT; else -> ChipKind.PLAIN })
         } }
         val news = dish.ingredients.mapNotNull { Jars.of(it) }.filter { it.id !in d.s.jars }.distinctBy { it.id }
         if (news.isNotEmpty()) Text("✦ " + tr("на полке появится: ", "a new jar for the shelf: ") + news.joinToString(", ") { it.name.lowercase() }, style = T.small.copy(color = C.goldL), modifier = Modifier.padding(top = 8.dp))
+        TabooLine(dish, d)
     }
+}
+
+/** «Off limits: nuts, dairy» under a dish that breaks what the witch set in [Sheet.Taboo]; nothing when it is allowed. */
+@Composable
+fun TabooLine(dish: Dish, d: Data) {
+    val broken = Taboo.broken(dish.ingredients, d.s.taboo)
+    if (broken.isNotEmpty()) Text("⊘ " + tr("Под запретом: ", "Off limits: ") + broken.joinToString(", ") { Taboo.label(it).lowercase() },
+        style = T.small.copy(color = C.ember), modifier = Modifier.padding(top = 8.dp))
 }
 
 @Composable
@@ -168,6 +183,8 @@ private fun DiceSheet(d: Data, nav: Nav) {
     Seg(listOf(tr("до 30 мин", "≤ 30 min"), tr("до часа", "≤ 1 hour"), tr("не важно", "any time")), time) { time = it }
     Gap(8.dp)
     Seg(listOf(tr("Схожу за продуктами", "I'll go shopping"), tr("Из того, что есть", "From what I have")), home) { home = it }
+    if (d.s.taboo.isNotEmpty()) Text("⊘ " + tr("Без: ", "Never: ") + Taboo.sorted(d.s.taboo).joinToString(", ") { Taboo.label(it).lowercase() },
+        style = T.small.copy(color = C.ember), modifier = Modifier.padding(top = 8.dp).clickable { nav.sheet = Sheet.Taboo })
     if (home == 1 && d.leftovers.isEmpty()) Text(tr("Кладовая пуста – добавь остатки на кухне, и кости найдут им применение.", "The pantry is empty – add leftovers in the kitchen and the bones will use them."), style = T.small, modifier = Modifier.padding(top = 6.dp))
     Row(Modifier.fillMaxWidth().padding(vertical = 22.dp), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
         faces.forEachIndexed { i, f -> Canvas(Modifier.size(58.dp).rotate(if (rolling) ((i * 37 + f * 13) % 30 - 15).toFloat() else 0f)) { die(f) } }
@@ -221,19 +238,21 @@ private fun LibrarySheet(d: Data, nav: Nav) {
     val month = java.time.LocalDate.now().monthValue
     val all = remember { ctx.container.library() }
     val cookedLib = d.recipes.filter { it.id in d.cookedIds }.map { it.libId }.toSet()
+    val banned = remember(d.s.taboo) { all.associate { it.id to Taboo.broken(it.ingredients, d.s.taboo) } }
     val list = all.filter { q.isBlank() || it.haystack.contains(q.lowercase().replace('ё', 'е').trim()) }
-        .sortedWith(compareByDescending<app.kitchenwitch.data.LibRecipe> { month in it.months }.thenBy { it.title })
+        .sortedWith(compareBy<app.kitchenwitch.data.LibRecipe> { banned[it.id].orEmpty().isNotEmpty() }.thenByDescending { month in it.months }.thenBy { it.title })
     Eyebrow(tr("Ведьмина библиотека", "The witch's library"))
     Text(count(all.size, "рецепт", "рецепта", "рецептов", "recipe", "recipes"), style = T.h2, modifier = Modifier.padding(top = 4.dp))
     Gap(8.dp)
     Field(q, { q = it }, hint = tr("название, продукт, кухня…", "name, ingredient, cuisine…"))
     list.forEach { l ->
-        val done = l.id in cookedLib
+        val done = l.id in cookedLib; val broken = banned[l.id].orEmpty()
         Row(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(14.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(14.dp))
             .clickable { nav.sheet = Sheet.Scroll(Dish.of(l)) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(l.title, style = T.h3)
+                Text(l.title, style = T.h3.copy(color = if (broken.isEmpty()) C.ink else C.muted))
                 Text(listOfNotNull(l.from, minutes(l.minutes), if (month in l.months) tr("сезон", "in season") else null, if (done) tr("уже в книге", "in the book") else null).joinToString(" · "), style = T.small)
+                if (broken.isNotEmpty()) Text("⊘ " + broken.joinToString(", ") { Taboo.label(it).lowercase() }, style = T.small.copy(color = C.ember))
             }
             Sigil(Dish.of(l).reagents, 36.dp, color = if (done) C.gold else C.dim, glow = false)
         }
@@ -386,7 +405,7 @@ private fun EntrySheet(recipeId: Long, d: Data, nav: Nav) {
     val recipe = d.recipes.firstOrNull { it.id == recipeId }
     val e = casts.firstOrNull { it.verdict != "miss" } ?: casts.firstOrNull() ?: return
     val reagents = e.reagents.split(',')
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(C.paper).padding(horizontal = 18.dp, vertical = 22.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(C.paper).paint(painterResource(app.kitchenwitch.R.drawable.art_paper), contentScale = ContentScale.Crop).padding(horizontal = 18.dp, vertical = 22.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.rotate(-3f).width(186.dp).background(Color(0xFFF8F4EC)).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp)) {
                 PlateImage(e.photo, e.title, reagents, Modifier.fillMaxWidth().aspectRatio(1f), 700)
@@ -485,7 +504,42 @@ private fun PantrySheet(d: Data) {
 }
 
 @Composable
-private fun SettingsSheet(d: Data) {
+private fun TabooSheet(d: Data) {
+    val c = LocalContext.current.container; val scope = rememberCoroutineScope()
+    var word by remember { mutableStateOf("") }
+    fun set(f: (Set<String>) -> Set<String>) { scope.launch { c.settings.update { it.copy(taboo = f(it.taboo)) } } }
+    val lib = remember { c.library() }
+    val left = remember(d.s.taboo) { lib.count { Taboo.broken(it.ingredients, d.s.taboo).isEmpty() } }
+    val recipes = { n: Int -> count(n, "рецепт", "рецепта", "рецептов", "recipe", "recipes") }
+    Eyebrow(tr("Под запретом", "Off limits"))
+    Text(tr("Чего не готовим", "What this kitchen won't touch"), style = T.h2, modifier = Modifier.padding(top = 4.dp))
+    Text(tr("Аллергия, диета или просто нелюбимое. Кости не предложат блюда с этими продуктами, а в рецептах они будут отмечены знаком ⊘.",
+        "An allergy, a diet or plain dislike. The bones won't offer dishes with these, and recipes mark them with ⊘."), style = T.sub)
+    Gap(10.dp)
+    Chips { Taboo.presets.forEach { r -> val id = "#" + r.id; val on = id in d.s.taboo
+        Chip(r.name, if (on) ChipKind.SEL else ChipKind.PLAIN) { set { if (on) it - id else it + id } } } }
+    Label(tr("Свой продукт", "Something else"))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Field(word, { word = it }, Modifier.weight(1f), hint = tr("например, кинза", "e.g. coriander"))
+        HGap(8.dp)
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(C.gold).clickable {
+            val w = word.trim().lowercase().removePrefix("#"); if (w.length >= 3) set { it + w }; word = "" }, contentAlignment = Alignment.Center) {
+            Text("+", style = T.h2.copy(color = C.onGold)) }
+    }
+    d.s.taboo.filter { !it.startsWith("#") }.sorted().forEach { w -> Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("⊘ $w", style = T.body.copy(color = C.ember), modifier = Modifier.weight(1f))
+        Text("  ×", style = T.h3.copy(color = C.muted), modifier = Modifier.clickable { set { it - w } }.padding(start = 8.dp)) }
+        HorizontalDivider(color = C.line) }
+    Gap(12.dp)
+    Text(if (d.s.taboo.isEmpty()) tr("В библиотеке ${recipes(lib.size)}.", "${recipes(lib.size)} in the library.")
+        else tr("В библиотеке остаётся ${recipes(left)} из ${lib.size}.", "${recipes(left)} of ${lib.size} in the library are left."), style = T.small)
+    Gap(6.dp)
+    Text(tr("Продукты ищутся по словам в списке ингредиентов. При серьёзной аллергии всё равно читай состав сам: в соусе или приправе может прятаться что угодно.",
+        "Products are found by the words in the ingredient list. With a serious allergy, read the list yourself anyway: a sauce or a seasoning can hide anything."), style = T.tiny)
+}
+
+@Composable
+private fun SettingsSheet(d: Data, nav: Nav) {
     val c = LocalContext.current.container; val scope = rememberCoroutineScope()
     var q by remember { mutableStateOf("") }
     var towns by remember { mutableStateOf<List<Town>>(emptyList()) }
@@ -503,6 +557,12 @@ private fun SettingsSheet(d: Data) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(tr("Колокольчик свечи", "Candle bell"), style = T.body); Text(tr("звенит, когда выходит время на свече-таймере","rings when a candle timer burns out"), style = T.small) }
         Switch(d.s.chime, { v -> scope.launch { c.settings.update { it.copy(chime = v) } } }, colors = SwitchDefaults.colors(checkedTrackColor = C.gold, checkedThumbColor = C.onGold))
+    }
+    Gap(16.dp)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { nav.sheet = Sheet.Taboo }.padding(vertical = 4.dp)) {
+        Text(tr("Под запретом", "Off limits"), style = T.body)
+        Text(if (d.s.taboo.isEmpty()) tr("аллергия, диета – кости не предложат такие блюда", "allergies, a diet – the bones will skip those dishes")
+            else Taboo.sorted(d.s.taboo).joinToString(", ") { Taboo.label(it).lowercase() }, style = T.small.copy(color = if (d.s.taboo.isEmpty()) C.muted else C.ember))
     }
     Gap(16.dp)
     GhostButton(if (d.s.seen.isEmpty()) tr("Подсказки уже включены", "Hints are on") else tr("Показать подсказки снова", "Show the hints again"), enabled = d.s.seen.isNotEmpty()) {

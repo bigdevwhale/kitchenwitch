@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Everything that isn't a recipe or a cast: the shelf, the moon's spell, the bones, the town for the window. */
+/** Everything that isn't a recipe or a cast: the shelf, the moon's spell, the bones, what's off limits, the town for the window. */
 data class Settings(
     val onboarded: Boolean = false,
     val jars: Set<String> = emptySet(),          // jar ids on the shelf
@@ -23,11 +23,12 @@ data class Settings(
     val chime: Boolean = true,                   // a bell when a candle burns down
     val guessed: Boolean = false,                // the town was guessed from the time zone once
     val seen: Set<String> = emptySet(),          // screens whose first-visit hint was read
+    val taboo: Set<String> = emptySet(),         // what the kitchen won't touch: "#preset" or a typed word (Taboo)
 ) {
     fun json(): JSONObject = JSONObject().apply {
         put("onboarded", onboarded); put("jars", JSONArray(jars.toList())); put("spell", spell); put("spellCycle", spellCycle)
         put("rollDay", rollDay); put("rolls", rolls); put("marks", JSONObject().apply { marks.forEach { (k, v) -> put(k, v) } })
-        put("town", town); if (!lat.isNaN()) { put("lat", lat); put("lon", lon) }; put("outside", outside); put("chime", chime); put("guessed", guessed); put("seen", JSONArray(seen.toList()))
+        put("town", town); if (!lat.isNaN()) { put("lat", lat); put("lon", lon) }; put("outside", outside); put("chime", chime); put("guessed", guessed); put("seen", JSONArray(seen.toList())); put("taboo", JSONArray(taboo.toList()))
     }
 
     companion object {
@@ -36,7 +37,7 @@ data class Settings(
             return Settings(j.optBoolean("onboarded"), set("jars"), j.optLong("spell"), j.optLong("spellCycle", -1), j.optLong("rollDay"), j.optInt("rolls"),
                 j.optJSONObject("marks")?.let { o -> o.keys().asSequence().associateWith { o.getLong(it) } } ?: emptyMap(),
                 j.optString("town"), j.optDouble("lat", Double.NaN), j.optDouble("lon", Double.NaN), j.optString("outside"),
-                j.optBoolean("chime", true), j.optBoolean("guessed"), set("seen"))
+                j.optBoolean("chime", true), j.optBoolean("guessed"), set("seen"), set("taboo"))
         }
     }
 }

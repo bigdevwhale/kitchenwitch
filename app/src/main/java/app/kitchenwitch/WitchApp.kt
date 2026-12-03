@@ -20,6 +20,7 @@ import app.kitchenwitch.domain.Lang
 import app.kitchenwitch.domain.Mark
 import app.kitchenwitch.domain.Marks
 import app.kitchenwitch.domain.Moon
+import app.kitchenwitch.domain.Taboo
 import app.kitchenwitch.domain.Wheel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -79,14 +80,15 @@ class AppContainer(context: Context) {
     }
     suspend fun rollsLeft(): Int { val s = settings.now(); return 3 - if (s.rollDay == Moon.today()) s.rolls else 0 }
 
-    /** Candidates for the bones: library and own scrolls never cooked, filtered. */
+    /** Candidates for the bones: library and own scrolls never cooked, filtered. Nothing off limits ever comes up. */
     suspend fun pool(t: Throw): List<Dish> {
         val cooked = dao.castList().filter { it.verdict != "miss" }.map { it.recipeId }.toSet()
         val recipes = dao.recipeList()
         val cookedLib = recipes.filter { it.id in cooked && it.libId.isNotEmpty() }.map { it.libId }.toSet()
         val own = recipes.filter { it.id !in cooked && it.libId.isEmpty() && it.scroll }.map { Dish.of(it) }
         val lib = library().filter { it.id !in cookedLib }.map { Dish.of(it) }
-        var all = own + lib
+        val taboo = settings.now().taboo
+        var all = (own + lib).filter { Taboo.broken(it.ingredients, taboo).isEmpty() }
         if (t.maxMinutes > 0) all = all.filter { it.minutes in 1..t.maxMinutes }
         if (t.fromHome) { val left = dao.leftoverList().map { it.name.lowercase() }
             all = all.filter { d -> d.ingredients.any { ing -> left.any { l -> stemMatch(ing, l) } } } }
@@ -161,6 +163,7 @@ class WitchApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Lang.ru = resources.configuration.locales[0].language == "ru"
+        app.kitchenwitch.ui.art.Images.init(resources)
         container = AppContainer(this)
         container.scope.launch(Dispatchers.Default) { runCatching { Library.all(this@WitchApp) } }
     }

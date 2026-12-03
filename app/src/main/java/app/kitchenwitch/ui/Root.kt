@@ -30,6 +30,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import app.kitchenwitch.R
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -49,6 +53,8 @@ import app.kitchenwitch.data.Recipe
 import app.kitchenwitch.data.Settings
 import app.kitchenwitch.domain.tr
 import app.kitchenwitch.ui.art.Fireflies
+import app.kitchenwitch.ui.art.Images
+import app.kitchenwitch.ui.art.picture
 import app.kitchenwitch.ui.book.BookScreen
 import app.kitchenwitch.ui.cook.CookScreen
 import app.kitchenwitch.ui.home.HomeScreen
@@ -76,6 +82,7 @@ sealed class Sheet {
     data class JarInfo(val id: String) : Sheet()
     data object Marks : Sheet()
     data object Pantry : Sheet()
+    data object Taboo : Sheet()
     data object Settings : Sheet()
 }
 
@@ -115,11 +122,12 @@ fun Root(s: Settings, shared: String?) {
     LaunchedEffect(Unit) { c.refreshOutside() }
     LaunchedEffect(Unit) {
         Start.cook?.let { id -> app.kitchenwitch.data.Library.byId(c.app, id)?.let { nav.cook = Dish.of(it) } }
-        nav.sheet = when (Start.sheet) { "dice" -> Sheet.Dice; "write" -> Sheet.Write; "library" -> Sheet.Library; "marks" -> Sheet.Marks; "pantry" -> Sheet.Pantry; else -> null }
+        nav.sheet = when (Start.sheet) { "dice" -> Sheet.Dice; "write" -> Sheet.Write; "library" -> Sheet.Library; "marks" -> Sheet.Marks; "pantry" -> Sheet.Pantry; "taboo" -> Sheet.Taboo; else -> null }
         Start.sheet = null; Start.cook = null
     }
 
-    Box(Modifier.fillMaxSize().background(C.bg).background(Brush.radialGradient(listOf(C.bgHi, Color.Transparent), Offset(540f, 0f), 1100f))) {
+    Box(Modifier.fillMaxSize().background(C.bg).paint(painterResource(R.drawable.art_bg), contentScale = ContentScale.Crop)
+        .background(Brush.radialGradient(listOf(C.bgHi.copy(alpha = .7f), Color.Transparent), Offset(540f, 0f), 1100f))) {
         val cook = nav.cook
         if (cook != null) {
             BackHandler { nav.cook = null }
@@ -160,18 +168,4 @@ private fun Dock(sel: Int, onSel: (Int) -> Unit) {
     }
 }
 
-private fun DrawScope.tabIcon(i: Int, c: Color) {
-    val k = size.width / 24f; val s = Stroke(1.6f * k, join = StrokeJoin.Round)
-    when (i) {
-        0 -> { val p = Path().apply { moveTo(5 * k, 21 * k); lineTo(5 * k, 10 * k); arcTo(Rect(5 * k, 3 * k, 19 * k, 17 * k), 180f, 180f, false); lineTo(19 * k, 21 * k); close() }
-            drawPath(p, c, style = s); drawLine(c, Offset(12 * k, 3 * k), Offset(12 * k, 21 * k), 1.2f * k); drawLine(c, Offset(5 * k, 13 * k), Offset(19 * k, 13 * k), 1.2f * k) }
-        1 -> { val p = Path().apply { moveTo(15 * k, 3 * k); arcTo(Rect(3 * k, 3 * k, 21 * k, 21 * k), -70f, -260f, false); cubicTo(16 * k, 19 * k, 9 * k, 10 * k, 15 * k, 3 * k); close() }; drawPath(p, c, style = s) }
-        2 -> { drawRoundRect(c, Offset(4 * k, 4 * k), Size(16 * k, 16 * k), androidx.compose.ui.geometry.CornerRadius(2 * k), style = s); drawLine(c, Offset(12 * k, 4 * k), Offset(12 * k, 20 * k), 1.2f * k)
-            drawCircle(c, 2 * k, Offset(16 * k, 9 * k), style = Stroke(1f * k)) }
-        3 -> { drawRoundRect(c, Offset(6 * k, 8 * k), Size(12 * k, 13 * k), androidx.compose.ui.geometry.CornerRadius(3 * k), style = s); drawRect(c, Offset(8 * k, 4 * k), Size(8 * k, 3 * k), style = s)
-            drawLine(c, Offset(8 * k, 14 * k), Offset(16 * k, 14 * k), 1.2f * k) }
-        else -> { drawCircle(c, 9 * k, center, style = s); for (a in 0 until 8) { val r = Math.toRadians(a * 45.0)
-            drawLine(c, center, Offset(center.x + (Math.cos(r) * 9 * k).toFloat(), center.y + (Math.sin(r) * 9 * k).toFloat()), .9f * k) }
-            drawCircle(c, 2.2f * k, center) }
-    }
-}
+private fun DrawScope.tabIcon(i: Int, c: Color) = picture(Images.tab(i), tint = c)

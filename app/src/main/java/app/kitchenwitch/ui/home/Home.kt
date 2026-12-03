@@ -21,6 +21,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.kitchenwitch.ui.art.picture
+import app.kitchenwitch.ui.art.Images
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import app.kitchenwitch.data.Dish
 import app.kitchenwitch.data.Outside
 import app.kitchenwitch.domain.Moon
+import app.kitchenwitch.domain.Taboo
 import app.kitchenwitch.domain.count
 import app.kitchenwitch.domain.fmtDay
 import app.kitchenwitch.domain.minutes
@@ -80,10 +83,7 @@ fun HomeScreen(d: Data, nav: Nav) {
                 }, style = T.sub)
             }
             Canvas(Modifier.size(40.dp).clip(CircleShape).clickable { nav.open(Sheet.Settings) }.padding(10.dp)) {
-                val k = size.width / 20f
-                drawCircle(C.muted, 6.5f * k, center, style = Stroke(1.5f * k)); drawCircle(C.muted, 2.2f * k, center, style = Stroke(1.5f * k))
-                for (i in 0 until 8) { val a = i * Math.PI / 4; drawLine(C.muted, Offset(center.x + (Math.cos(a) * 6.5 * k).toFloat(), center.y + (Math.sin(a) * 6.5 * k).toFloat()),
-                    Offset(center.x + (Math.cos(a) * 9.3 * k).toFloat(), center.y + (Math.sin(a) * 9.3 * k).toFloat()), 2f * k) }
+                picture(Images.tab(5), tint = C.muted)
             }
         }
         Intro("kitchen", d.s, Modifier.padding(top = 12.dp))
@@ -101,6 +101,8 @@ fun HomeScreen(d: Data, nav: Nav) {
             Chips {
                 d.leftovers.forEach { Chip(it.name, ChipKind.LEFT) { nav.open(Sheet.Pantry) } }
                 Chip(tr("+ в кладовую", "+ to the pantry"), ChipKind.DASHED) { nav.open(Sheet.Pantry) }
+                Chip(if (d.s.taboo.isEmpty()) tr("⊘ под запретом", "⊘ off limits") else "⊘ " + Taboo.sorted(d.s.taboo).joinToString(", ") { Taboo.label(it).lowercase() },
+                    if (d.s.taboo.isEmpty()) ChipKind.DASHED else ChipKind.TABOO) { nav.open(Sheet.Taboo) }
             }
         }
         Gap(12.dp)

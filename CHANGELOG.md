@@ -6,6 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.1.0] - 2026-12-03
+
+- Off limits: mark what your kitchen won't touch (nuts, dairy, gluten, eggs, fish and seafood, meat and fish, pork, alcohol, sugar, sesame, soy, or a product of your own). The bones never offer those dishes; the library moves them to the end, and recipe cards, the cooking screen and the feast menus mark them with ⊘. Open it from the kitchen, the bones or the settings.
+- New art, painted in gouache: the kitchen window and the forest outside, the jars on the shelf, the plates in the book, candles and the cauldron, the book's page, the app's background, the dock icons, the 22 witch's marks and the app icon. The moon, the weather, flames, steam and sigils still move live on top. The prompts and the layout script are in `tools/art`.
+
+<!-- tg
+Новое: «Под запретом». Отметьте, чего вам нельзя или не хочется – орехи, молочное, глютен, мясо, алкоголь и другое, или впишите свой продукт.
+Кости больше не предложат такие блюда, а в рецептах запретные ингредиенты отмечены знаком ⊘.
+Новые картинки, нарисованные гуашью: окно кухни и лес за ним, банки на полке, тарелки, котёл и свечи, иконки и ведьмины знаки.
+-->
+
 ## [1.0.0] - 2026-11-11
 
 The first release of Kitchen Witch.

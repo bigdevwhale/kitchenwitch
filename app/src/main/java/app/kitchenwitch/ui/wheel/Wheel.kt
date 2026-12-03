@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kitchenwitch.data.Dish
 import app.kitchenwitch.data.Library
+import app.kitchenwitch.domain.Taboo
 import app.kitchenwitch.domain.Wheel
 import app.kitchenwitch.domain.plural
 import app.kitchenwitch.domain.tr
@@ -101,8 +102,8 @@ fun WheelScreen(d: Data, nav: Nav) {
                     Text(s.about, style = T.small)
                     Chips {
                         s.menu.mapNotNull { Library.byId(ctx, it) }.forEach { l ->
-                            val done = l.id in libCooked
-                            Chip((if (done) "✓ " else "") + l.title, if (done) ChipKind.NEW else ChipKind.PLAIN) { nav.open(Sheet.Scroll(Dish.of(l))) }
+                            val done = l.id in libCooked; val bad = !done && Taboo.broken(l.ingredients, d.s.taboo).isNotEmpty()
+                            Chip((if (done) "✓ " else if (bad) "⊘ " else "") + l.title, if (done) ChipKind.NEW else if (bad) ChipKind.TABOO else ChipKind.PLAIN) { nav.open(Sheet.Scroll(Dish.of(l))) }
                         }
                     }
                 }

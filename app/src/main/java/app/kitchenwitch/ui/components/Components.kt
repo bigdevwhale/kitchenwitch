@@ -81,7 +81,7 @@ fun GhostButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = 
     }
 }
 
-enum class ChipKind { PLAIN, NEW, LEFT, SEL, DASHED }
+enum class ChipKind { PLAIN, NEW, LEFT, SEL, DASHED, TABOO }
 
 @Composable
 fun Chip(text: String, kind: ChipKind = ChipKind.PLAIN, onClick: (() -> Unit)? = null) {
@@ -91,6 +91,7 @@ fun Chip(text: String, kind: ChipKind = ChipKind.PLAIN, onClick: (() -> Unit)? =
         ChipKind.LEFT -> Triple(Color.Transparent, C.moss, C.mossL)
         ChipKind.SEL -> Triple(C.gold, C.gold, C.onGold)
         ChipKind.DASHED -> Triple(Color.Transparent, C.dim, C.muted)
+        ChipKind.TABOO -> Triple(Color.Transparent, C.emberD, C.ember)
         ChipKind.PLAIN -> Triple(Color.White.copy(alpha = .03f), C.line, C.ink)
     }
     Text(text, style = T.small.copy(color = fg), modifier = Modifier.clip(shape).background(bg).border(BorderStroke(1.dp, border), shape)
